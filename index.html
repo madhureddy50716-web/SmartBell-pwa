@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
+<meta name="theme-color" content="#020817"/>
+<link rel="manifest" href="manifest.json"/>
+
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="SmartBell"/>
+<link rel="apple-touch-icon" href="icons/icon-192.png"/>
+<title>SmartBell Pro</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#020817;font-family:'Courier New',monospace;color:#e2e8f0;min-height:100vh;-webkit-tap-highlight-color:transparent;}
+input,select,button{font-family:'Courier New',monospace;}
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:#0f172a;}
+::-webkit-scrollbar-thumb{background:#334155;border-radius:2px;}
+select option{background:#1e293b;}
+#app{max-width:480px;margin:0 auto;display:flex;flex-direction:column;min-height:100vh;position:relative;}
+
+/* ─── Header ─── */
+#header{background:#06111f;border-bottom:1px solid #1e293b;padding:12px 16px;display:flex;justify-content:space-between;align-items:flex-start;position:sticky;top:0;z-index:50;}
+.logo{font-size:19px;font-weight:700;color:#e2e8f0;letter-spacing:1px;}
+.logo span{color:#facc15;}
+.chips{display:flex;gap:5px;margin-top:4px;flex-wrap:wrap;}
+.chip{font-size:9px;font-weight:700;letter-spacing:1px;padding:2px 7px;border-radius:4px;text-transform:uppercase;}
+.clock-box{text-align:right;}
+.clock-time{font-size:22px;font-weight:700;color:#facc15;letter-spacing:3px;font-family:monospace;}
+.clock-date{font-size:10px;color:#475569;}
+
+/* ─── Body / Nav ─── */
+#body{flex:1;overflow-y:auto;padding-bottom:82px;}
+.tab{display:none;flex-direction:column;gap:10px;padding:12px;}
+.tab.active{display:flex;}
+#nav{background:#06111f;border-top:1px solid #1e293b;display:flex;position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:50;}
+.nav-btn{flex:1;background:none;border:none;cursor:pointer;padding:8px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#475569;position:relative;}
+.nav-btn.active{color:#facc15;}
+.nav-icon{font-size:20px;}
+.nav-label{font-size:9px;font-weight:700;letter-spacing:.5px;}
+.nav-bar{position:absolute;bottom:0;width:50%;height:2px;background:#facc15;border-radius:1px;}
+
+/* ─── Cards ─── */
+.card{background:#0f172a;border-radius:14px;padding:14px;border:1px solid #1e293b;}
+.card-title{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;}
+
+/* ─── Inputs ─── */
+.inp{width:100%;background:#1e293b;border:1px solid #334155;border-radius:6px;padding:9px 10px;color:#e2e8f0;font-size:13px;font-family:monospace;}
+.inp:focus{outline:none;border-color:#3b82f6;}
+.lbl{color:#64748b;font-size:11px;letter-spacing:.5px;display:block;margin-bottom:4px;}
+.field{display:flex;flex-direction:column;gap:4px;flex:1;}
+.row{display:flex;gap:8px;}
+
+/* ─── Buttons ─── */
+.btn{background:#1e3a5f;color:#e2e8f0;border:none;border-radius:8px;padding:11px 16px;cursor:pointer;font-weight:700;font-size:13px;width:100%;font-family:monospace;transition:opacity .2s;}
+.btn:disabled{opacity:.5;cursor:default;}
+.btn-sm{background:#1e293b;color:#94a3b8;border:1px solid #334155;border-radius:5px;padding:5px 10px;cursor:pointer;font-size:11px;font-family:monospace;}
+.btn-icon{background:#1e293b;border:none;border-radius:5px;padding:5px 8px;cursor:pointer;font-size:14px;color:#94a3b8;}
+.btn-icon.danger{color:#ef4444;}
+.btn-icon:disabled{opacity:.3;cursor:default;}
+
+/* ─── Status indicator ─── */
+.conn-indicator{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;margin-bottom:10px;border:1px solid;}
+.conn-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.conn-dot.connected{background:#22c55e;box-shadow:0 0 8px #22c55e88;animation:pulse 2s infinite;}
+.conn-dot.connecting{background:#f59e0b;animation:blink .6s infinite alternate;}
+.conn-dot.disconnected{background:#ef4444;}
+.conn-dot.idle{background:#475569;}
+@keyframes pulse{0%,100%{box-shadow:0 0 4px #22c55e88;}50%{box-shadow:0 0 12px #22c55ecc;}}
+@keyframes blink{from{opacity:.3;}to{opacity:1;}}
+
+/* ─── Bell tags ─── */
+.btag{font-size:10px;padding:2px 7px;border-radius:4px;font-weight:700;}
+.btag.short{background:#172554;color:#60a5fa;}
+.btag.long{background:#451a03;color:#fb923c;}
+
+/* ─── Period/schedule cards ─── */
+.tt-card{background:#1e293b;border-radius:10px;padding:12px;border:1px solid #2d3748;margin-bottom:4px;}
+.sched-row{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #1e293b;align-items:flex-start;}
+.log-row{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #1e293b;}
+
+/* ─── Day chips ─── */
+.day-chip{background:#1e293b;border:1px solid #334155;border-radius:5px;padding:5px 9px;cursor:pointer;color:#475569;font-size:11px;font-family:monospace;font-weight:700;}
+.day-chip.on{background:#172554;border-color:#3b82f6;color:#93c5fd;}
+.day-dot{font-size:9px;padding:2px 5px;border-radius:3px;background:#1e293b;color:#334155;}
+.day-dot.on{background:#172554;color:#93c5fd;}
+
+/* ─── Calendar ─── */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
+.cal-head{color:#475569;font-size:9px;text-align:center;padding:3px 0;font-weight:700;}
+.cal-day{background:#1e293b;border:1px solid #0f172a;border-radius:5px;padding:5px 2px 2px;cursor:pointer;color:#94a3b8;font-size:12px;text-align:center;display:flex;flex-direction:column;align-items:center;line-height:1.2;font-family:monospace;}
+.cal-day.holiday{background:#450a0a;color:#fca5a5;border-color:#7f1d1d;}
+.cal-day.exam{background:#2e1065;color:#c4b5fd;border-color:#4c1d95;}
+.cal-day.today{outline:2px solid #facc15;outline-offset:1px;}
+.mode-btn{flex:1;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px;cursor:pointer;color:#64748b;font-size:12px;font-family:monospace;font-weight:700;}
+.mode-btn.hol-on{background:#450a0a;color:#fca5a5;border-color:#7f1d1d;}
+.mode-btn.exam-on{background:#2e1065;color:#c4b5fd;border-color:#4c1d95;}
+.pill{background:#450a0a;color:#fca5a5;border:1px solid #7f1d1d;border-radius:5px;padding:3px 8px;cursor:pointer;font-size:11px;font-family:monospace;}
+.pill.exam{background:#2e1065;color:#c4b5fd;border-color:#4c1d95;}
+
+/* ─── Overlays ─── */
+.overlay{position:fixed;inset:0;background:#00000099;z-index:300;display:flex;align-items:flex-end;justify-content:center;}
+.modal{background:#0f172a;border:1px solid #1e293b;border-radius:16px 16px 0 0;padding:24px 20px;width:100%;max-width:480px;}
+.ring-overlay{position:fixed;inset:0;z-index:500;pointer-events:none;display:flex;align-items:center;justify-content:center;}
+.ring-box{background:#0f172a;border-radius:20px;padding:24px 40px;text-align:center;animation:popIn .3s ease;}
+
+/* ─── Install banner ─── */
+#install-banner{background:linear-gradient(135deg,#0f2040,#1e293b);border:1px solid #3b82f6;border-radius:12px;padding:12px 14px;margin:12px 12px 0;display:none;align-items:center;gap:10px;}
+#install-banner .install-icon{font-size:28px;flex-shrink:0;}
+#install-banner .install-text{flex:1;}
+#install-banner .install-title{color:#93c5fd;font-weight:700;font-size:13px;}
+#install-banner .install-sub{color:#475569;font-size:11px;margin-top:2px;}
+#install-banner .install-btn{background:#3b82f6;color:#fff;border:none;border-radius:7px;padding:8px 14px;cursor:pointer;font-weight:700;font-size:12px;font-family:monospace;flex-shrink:0;}
+
+/* ─── Toast ─── */
+.toast{position:fixed;top:68px;left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:10px;font-size:13px;font-weight:600;z-index:400;white-space:nowrap;box-shadow:0 8px 32px #00000088;max-width:90vw;overflow:hidden;text-overflow:ellipsis;border:1px solid;animation:slideDown .3s ease;}
+.toast.info{background:#1e293b;color:#e2e8f0;border-color:#334155;}
+.toast.ok{background:#052e16;color:#4ade80;border-color:#166534;}
+.toast.bell{background:#451a03;color:#fbbf24;border-color:#92400e;}
+.toast.err{background:#450a0a;color:#fca5a5;border-color:#7f1d1d;}
+
+/* ─── Manual ─── */
+#big-bell{width:176px;height:176px;border-radius:50%;font-size:80px;cursor:pointer;display:flex;align-items:center;justify-content:center;border:6px solid #334155;background:radial-gradient(circle at 38% 35%,#1e293b,#0c1524);box-shadow:0 16px 48px #00000099;transition:all .35s;}
+#big-bell.ringing{background:radial-gradient(circle at 38% 35%,#f59e0b,#92400e);border-color:#f59e0b;box-shadow:0 0 70px #f59e0b55;animation:bellRock .3s infinite alternate;}
+.empty{background:#0f172a;border-radius:12px;padding:28px 20px;text-align:center;border:1px dashed #1e293b;color:#475569;font-size:13px;line-height:1.7;}
+.codeblock{background:#050d1a;border-radius:6px;padding:10px;font-size:11px;color:#86efac;font-family:monospace;line-height:1.8;overflow-x:auto;white-space:pre-wrap;}
+
+@keyframes bellRock{from{transform:rotate(-9deg);}to{transform:rotate(9deg);}}
+@keyframes popIn{from{transform:scale(.8);opacity:0;}to{transform:scale(1);opacity:1;}}
+@keyframes slideDown{from{transform:translateX(-50%) translateY(-12px);opacity:0;}to{transform:translateX(-50%) translateY(0);opacity:1;}}
+details summary{list-style:none;cursor:pointer;color:#64748b;font-size:11px;}
+details summary::-webkit-details-marker{display:none;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Ring overlay -->
+  <div class="ring-overlay" id="ring-overlay" style="display:none;">
+    <div class="ring-box" id="ring-box" style="border:3px solid #f59e0b;">
+      <span style="font-size:64px;display:block;animation:bellRock .25s infinite alternate;">🔔</span>
+      <div id="ring-label" style="font-size:15px;font-weight:700;letter-spacing:2px;margin-top:10px;color:#f59e0b;"></div>
+      <div id="ring-source" style="color:#475569;font-size:11px;margin-top:4px;"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" style="display:none;"></div>
+
+  <!-- Install banner -->
+  <div id="install-banner">
+    <div class="install-icon">📲</div>
+    <div class="install-text">
+      <div class="install-title">Install SmartBell App</div>
+      <div class="install-sub">Add to home screen — works like a real app</div>
+    </div>
+    <button class="install-btn" onclick="installPWA()">Install</button>
+  </div>
+
+  <!-- Header -->
+  <div id="header">
+    <div>
+      <div class="logo">⚡ Smart<span>Bell</span> Pro</div>
+      <div class="chips" id="header-chips"></div>
+    </div>
+    <div class="clock-box">
+      <div class="clock-time" id="clock">00:00:00</div>
+      <div class="clock-date" id="clock-date"></div>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div id="body">
+
+    <!-- ══ HOME ══ -->
+    <div class="tab active" id="tab-home">
+
+      <!-- Connection card -->
+      <div class="card" style="border-left:3px solid #3b82f6;">
+        <div class="card-title" style="color:#3b82f6;">ESP32 Connection</div>
+
+        <!-- Live indicator -->
+        <div class="conn-indicator" id="conn-indicator" style="border-color:#334155;background:#1e293b;">
+          <div class="conn-dot idle" id="conn-dot"></div>
+          <div style="flex:1;">
+            <div id="conn-status-text" style="font-weight:700;font-size:14px;color:#64748b;">Not Connected</div>
+            <div id="conn-status-sub" style="font-size:11px;color:#475569;margin-top:1px;">Tap Connect to link with ESP32</div>
+          </div>
+          <div id="conn-ping-badge" style="display:none;font-size:10px;color:#22c55e;background:#052e16;padding:3px 7px;border-radius:4px;font-family:monospace;"></div>
+        </div>
+
+        <!-- Error/Success message -->
+        <div id="esp-msg" style="display:none;border-radius:6px;padding:8px 10px;font-size:12px;margin-bottom:10px;line-height:1.6;border:1px solid;"></div>
+
+        <!-- IP row -->
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+          <code style="background:#0f2040;color:#93c5fd;font-size:13px;padding:5px 10px;border-radius:5px;flex:1;" id="esp-ip-display">http://192.168.0.11/</code>
+          <button class="btn-sm" onclick="editIP()">✏️ Edit</button>
+        </div>
+        <div id="ip-edit-row" style="display:none;margin-bottom:10px;">
+          <div class="row">
+            <input class="inp" id="ip-input" value="192.168.0.11" placeholder="192.168.x.x" style="flex:1;"/>
+            <button class="btn" style="width:auto;padding:0 14px;background:#1d4ed8;" onclick="saveIP()">Save</button>
+            <button class="btn" style="width:auto;padding:0 10px;background:#1e293b;" onclick="cancelEditIP()">✕</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;">
+          <button class="btn" id="esp-connect-btn" style="background:#1d4ed8;" onclick="connectESP()">🔌 Connect to ESP32</button>
+          <button class="btn" id="esp-disconnect-btn" style="display:none;background:#450a0a;color:#fca5a5;flex:none;width:auto;padding:0 14px;" onclick="disconnectESP()">Disconnect</button>
+        </div>
+
+        <details style="margin-top:12px;">
+          <summary>ℹ️ Connection troubleshooting</summary>
+          <div class="codeblock" style="margin-top:8px;color:#94a3b8;">
+<span style="color:#f59e0b;font-weight:700;">IMPORTANT — Open this file locally, NOT from Claude.ai</span>
+Claude.ai uses HTTPS → blocks calls to http://192.168.0.11
+
+<span style="color:#f59e0b;">How to use this file properly:</span>
+1. Download SmartBell.html to your phone/PC
+2. Connect phone/PC to D-Link_DIR-600M WiFi  
+3. Open the HTML file directly in Chrome
+4. Test: open http://192.168.0.11/ in browser
+   → You should see "ESP32 Working"
+5. Then Connect button will work ✅
+
+<span style="color:#f59e0b;">OR: Install as an app (see Install tab) ✅</span></div>
+        </details>
+      </div>
+
+      <!-- Sync -->
+      <div class="card" style="border-left:3px solid #f59e0b;">
+        <div class="card-title" style="color:#f59e0b;">Sync Schedule → ESP32</div>
+        <p style="color:#64748b;font-size:12px;margin-bottom:10px;line-height:1.6;">
+          Push the full timetable to ESP32. It uses NTP clock to ring bells automatically — even after closing the app.
+        </p>
+        <div id="last-sync-label" style="display:none;color:#22c55e;font-size:11px;margin-bottom:8px;"></div>
+        <div id="holiday-sync-warn" style="display:none;background:#450a0a;border-radius:6px;padding:6px 10px;color:#fca5a5;font-size:11px;margin-bottom:8px;">⚠️ Today is a holiday — holiday=true will be sent</div>
+        <div id="exam-sync-info" style="display:none;background:#2e1065;border-radius:6px;padding:6px 10px;color:#c4b5fd;font-size:11px;margin-bottom:8px;">📝 Exam day — exam schedule will be used today</div>
+        <button class="btn" id="sync-btn" style="background:#854d0e;" onclick="syncSchedule()">📡 Sync Schedule to ESP32</button>
+        <div style="color:#475569;font-size:11px;text-align:center;margin-top:6px;" id="sync-hint">Connect to ESP32 first</div>
+      </div>
+
+      <!-- Next bell -->
+      <div class="card" style="border-left:3px solid #22c55e;">
+        <div class="card-title" style="color:#22c55e;">Next Bell Today</div>
+        <div id="next-bell-content"><div style="color:#475569;font-size:12px;text-align:center;padding:10px;">No schedule</div></div>
+      </div>
+
+      <!-- Today -->
+      <div class="card" style="border-left:3px solid #8b5cf6;">
+        <div class="card-title" style="color:#8b5cf6;" id="today-title">Today's Schedule</div>
+        <div id="today-schedule"><div style="color:#475569;font-size:12px;text-align:center;padding:12px;">No schedule for today</div></div>
+      </div>
+
+      <!-- Log -->
+      <div class="card" style="border-left:3px solid #06b6d4;">
+        <div class="card-title" style="color:#06b6d4;" id="log-title">Ring Log (0)</div>
+        <div id="ring-log-list"><div style="color:#475569;font-size:12px;text-align:center;padding:10px;">No bells yet</div></div>
+      </div>
+    </div>
+
+    <!-- ══ TIMETABLE ══ -->
+    <div class="tab" id="tab-timetable">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="color:#e2e8f0;font-size:16px;font-weight:700;">Class Timetable</div>
+        <button style="background:#4c1d95;color:#c4b5fd;border:none;border-radius:8px;padding:7px 14px;cursor:pointer;font-weight:700;font-size:12px;font-family:monospace;" onclick="toggleAddForm()">+ Add Period</button>
+      </div>
+      <div class="card" style="border-left:3px solid #7c3aed;display:none;flex-direction:column;gap:8px;" id="period-form-card">
+        <div class="card-title" id="form-title" style="color:#7c3aed;margin-bottom:4px;">New Period</div>
+        <div class="field"><label class="lbl">Period Name</label><input class="inp" id="f-name" placeholder="e.g. Period 1, Lunch Break"/></div>
+        <div class="row">
+          <div class="field"><label class="lbl">Start Time</label><input type="time" class="inp" id="f-start" value="09:00"/></div>
+          <div class="field"><label class="lbl">End Time</label><input type="time" class="inp" id="f-end" value="09:50"/></div>
+        </div>
+        <div class="row">
+          <div class="field"><label class="lbl">Bell at START</label>
+            <select class="inp" id="f-start-bell"><option value="none">None</option><option value="short">Short (15s)</option><option value="long" selected>Long (35s)</option></select>
+          </div>
+          <div class="field"><label class="lbl">Bell at END</label>
+            <select class="inp" id="f-end-bell"><option value="none">None</option><option value="short" selected>Short (15s)</option><option value="long">Long (35s)</option></select>
+          </div>
+        </div>
+        <div class="field"><label class="lbl">Active Days</label><div style="display:flex;gap:5px;flex-wrap:wrap;" id="day-chips-form"></div></div>
+        <div class="row">
+          <button class="btn" style="background:#4c1d95;" onclick="submitPeriod()" id="submit-period-btn">➕ Add Period</button>
+          <button class="btn" style="background:#1e293b;flex:none;width:auto;padding:0 16px;" onclick="cancelPeriodForm()">Cancel</button>
+        </div>
+      </div>
+      <div id="timetable-list"></div>
+    </div>
+
+    <!-- ══ CALENDAR ══ -->
+    <div class="tab" id="tab-calendar">
+      <div style="color:#e2e8f0;font-size:16px;font-weight:700;margin-bottom:8px;">Calendar</div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button class="mode-btn hol-on" id="mode-hol" onclick="setCalMode('holiday')">🎉 Mark Holidays</button>
+        <button class="mode-btn" id="mode-exam" onclick="setCalMode('exam')">📝 Mark Exam Days</button>
+      </div>
+      <div class="card" id="cal-card" style="border-left:3px solid #ef4444;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <button style="background:none;border:none;color:#facc15;font-size:16px;cursor:pointer;" onclick="calPrev()">◀</button>
+          <b style="color:#e2e8f0;" id="cal-month-label"></b>
+          <button style="background:none;border:none;color:#facc15;font-size:16px;cursor:pointer;" onclick="calNext()">▶</button>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div style="display:flex;gap:14px;margin-top:10px;flex-wrap:wrap;">
+          <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#64748b;"><span style="width:12px;height:12px;background:#450a0a;border:1px solid #7f1d1d;border-radius:3px;display:inline-block;"></span>Holiday</span>
+          <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#64748b;"><span style="width:12px;height:12px;background:#2e1065;border:1px solid #4c1d95;border-radius:3px;display:inline-block;"></span>Exam Day</span>
+          <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#64748b;"><span style="width:12px;height:12px;border:2px solid #facc15;border-radius:3px;display:inline-block;"></span>Today</span>
+        </div>
+      </div>
+      <div class="card" style="border-left:3px solid #ef4444;">
+        <div class="card-title" style="color:#ef4444;" id="hol-list-title">Holidays (0)</div>
+        <div id="holiday-list"><div style="color:#475569;font-size:12px;">None set.</div></div>
+      </div>
+      <div class="card" style="border-left:3px solid #a855f7;">
+        <div class="card-title" style="color:#a855f7;" id="exam-list-title">Exam Days (0)</div>
+        <div id="exam-day-list"><div style="color:#475569;font-size:12px;">None set.</div></div>
+      </div>
+    </div>
+
+    <!-- ══ EXAM ══ -->
+    <div class="tab" id="tab-exam">
+      <div style="color:#e2e8f0;font-size:16px;font-weight:700;">Exam Mode</div>
+      <div style="color:#64748b;font-size:12px;margin-bottom:8px;line-height:1.6;">Custom bell schedule for exam days. Mark days in Calendar first. Sync after changes.</div>
+      <div id="exam-content"></div>
+    </div>
+
+    <!-- ══ RING ══ -->
+    <div class="tab" id="tab-manual" style="align-items:center;padding-top:30px;">
+      <div style="text-align:center;margin-bottom:28px;">
+        <div style="color:#64748b;letter-spacing:3px;font-size:11px;text-transform:uppercase;">Manual Bell Control</div>
+        <div style="color:#334155;font-size:12px;margin-top:3px;">Tap the bell — choose type — triggers ESP32</div>
+      </div>
+      <button id="big-bell" onclick="openBellModal()">🔔</button>
+      <div id="manual-status" style="margin-top:18px;color:#475569;font-weight:700;letter-spacing:2px;font-size:12px;text-transform:uppercase;">TAP TO RING</div>
+      <div style="display:flex;gap:12px;margin-top:36px;width:100%;max-width:340px;">
+        <div style="flex:1;background:#172554;border:1px solid #3b82f622;border-radius:12px;padding:14px;text-align:center;">
+          <div style="font-size:26px;">🔔</div>
+          <div style="color:#3b82f6;font-weight:700;font-size:13px;margin-top:4px;">Short Bell</div>
+          <div style="color:#475569;font-size:11px;">15 seconds</div>
+          <button class="btn" style="background:#3b82f622;color:#3b82f6;margin-top:8px;font-size:12px;border:1px solid #3b82f644;" onclick="manualRing('short')">Ring Now</button>
+        </div>
+        <div style="flex:1;background:#451a03;border:1px solid #f59e0b22;border-radius:12px;padding:14px;text-align:center;">
+          <div style="font-size:26px;">🔔🔔</div>
+          <div style="color:#f59e0b;font-weight:700;font-size:13px;margin-top:4px;">Long Bell</div>
+          <div style="color:#475569;font-size:11px;">35 seconds</div>
+          <button class="btn" style="background:#f59e0b22;color:#f59e0b;margin-top:8px;font-size:12px;border:1px solid #f59e0b44;" onclick="manualRing('long')">Ring Now</button>
+        </div>
+      </div>
+      <div class="overlay" id="bell-modal" style="display:none;" onclick="this.style.display='none'">
+        <div class="modal" onclick="event.stopPropagation()">
+          <div style="font-size:36px;text-align:center;">🔔</div>
+          <div style="color:#e2e8f0;font-weight:700;font-size:16px;text-align:center;margin-top:8px;">Choose Bell Type</div>
+          <div style="display:flex;gap:10px;margin-top:16px;">
+            <button style="flex:1;background:#1e293b;border:2px solid #3b82f6;border-radius:10px;padding:16px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;color:#60a5fa;font-family:monospace;font-size:13px;font-weight:700;" onclick="manualRing('short');document.getElementById('bell-modal').style.display='none'">
+              <span style="font-size:28px;">🔔</span>Short Bell<span style="color:#475569;font-size:11px;font-weight:normal;">15 seconds</span>
+            </button>
+            <button style="flex:1;background:#1e293b;border:2px solid #f59e0b;border-radius:10px;padding:16px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;color:#f59e0b;font-family:monospace;font-size:13px;font-weight:700;" onclick="manualRing('long');document.getElementById('bell-modal').style.display='none'">
+              <span style="font-size:28px;">🔔🔔</span>Long Bell<span style="color:#475569;font-size:11px;font-weight:normal;">35 seconds</span>
+            </button>
+          </div>
+          <button class="btn" style="background:#1e293b;margin-top:12px;" onclick="document.getElementById('bell-modal').style.display='none'">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ INSTALL ══ -->
+    <div class="tab" id="tab-install">
+      <div style="color:#e2e8f0;font-size:16px;font-weight:700;">Install SmartBell</div>
+      <div style="color:#64748b;font-size:12px;margin-bottom:4px;line-height:1.6;">Make SmartBell a real app on everyone's phone — no Play Store needed.</div>
+
+      <!-- Install button (if PWA prompt available) -->
+      <div class="card" style="border-left:3px solid #22c55e;" id="install-card">
+        <div class="card-title" style="color:#22c55e;">📲 Install This App</div>
+        <div id="install-status" style="color:#64748b;font-size:12px;margin-bottom:10px;">Checking install availability…</div>
+        <button class="btn" id="install-btn" style="background:#16a34a;display:none;" onclick="installPWA()">📲 Install SmartBell Now</button>
+        <div id="install-guide" style="display:none;"></div>
+      </div>
+
+      <!-- Step-by-step guide -->
+      <div class="card" style="border-left:3px solid #f59e0b;">
+        <div class="card-title" style="color:#f59e0b;">🚀 How Everyone Can Install</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+
+          <div style="background:#1e293b;border-radius:8px;padding:12px;">
+            <div style="color:#facc15;font-weight:700;font-size:12px;margin-bottom:6px;">STEP 1 — Share the HTML file</div>
+            <div style="color:#94a3b8;font-size:12px;line-height:1.7;">Send the <code style="color:#86efac;">SmartBell.html</code> file to your friends via WhatsApp, Telegram, USB, or Google Drive.</div>
+          </div>
+
+          <div style="background:#1e293b;border-radius:8px;padding:12px;">
+            <div style="color:#facc15;font-weight:700;font-size:12px;margin-bottom:6px;">STEP 2 — Connect to College WiFi</div>
+            <div style="color:#94a3b8;font-size:12px;line-height:1.7;">All phones must connect to <code style="color:#86efac;">D-Link_DIR-600M</code> (same WiFi as the ESP32).</div>
+          </div>
+
+          <div style="background:#1e293b;border-radius:8px;padding:12px;">
+            <div style="color:#facc15;font-weight:700;font-size:12px;margin-bottom:6px;">STEP 3 — Open in Chrome</div>
+            <div style="color:#94a3b8;font-size:12px;line-height:1.7;">Open the downloaded <code style="color:#86efac;">SmartBell.html</code> file in <b style="color:#e2e8f0;">Chrome browser</b>. (Not Samsung browser, not Firefox — Chrome only for install.)</div>
+          </div>
+
+          <div style="background:#172554;border:1px solid #3b82f633;border-radius:8px;padding:12px;">
+            <div style="color:#60a5fa;font-weight:700;font-size:12px;margin-bottom:6px;">📱 ANDROID — Add to Home Screen</div>
+            <div style="color:#94a3b8;font-size:12px;line-height:1.8;">
+              1. Open the file in Chrome<br/>
+              2. Tap the <b style="color:#e2e8f0;">⋮ (3 dots)</b> menu (top right)<br/>
+              3. Tap <b style="color:#e2e8f0;">"Add to Home screen"</b><br/>
+              4. Tap <b style="color:#e2e8f0;">"Add"</b><br/>
+              ✅ SmartBell icon appears on home screen!
+            </div>
+          </div>
+
+          <div style="background:#2e1065;border:1px solid #a855f733;border-radius:8px;padding:12px;">
+            <div style="color:#c4b5fd;font-weight:700;font-size:12px;margin-bottom:6px;">🍎 iPhone (Safari) — Add to Home Screen</div>
+            <div style="color:#94a3b8;font-size:12px;line-height:1.8;">
+              1. Open the file in Safari<br/>
+              2. Tap the <b style="color:#e2e8f0;">Share</b> button (box with arrow)<br/>
+              3. Scroll down → tap <b style="color:#e2e8f0;">"Add to Home Screen"</b><br/>
+              4. Tap <b style="color:#e2e8f0;">"Add"</b><br/>
+              ✅ SmartBell icon appears on home screen!
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Best method: serve from ESP32 -->
+      <div class="card" style="border-left:3px solid #a855f7;">
+        <div class="card-title" style="color:#a855f7;">⚡ Best Method — Serve From ESP32</div>
+        <div style="color:#64748b;font-size:12px;margin-bottom:10px;line-height:1.6;">
+          Add this code to your ESP32 firmware so everyone can open the app just by visiting <code style="color:#86efac;">http://192.168.0.11/app</code> on their phone — no file sharing needed!
+        </div>
+        <div class="codeblock">// In your ESP32 code, add:
+server.on("/app", HTTP_GET, []() {
+  server.sendHeader("Access-Control-Allow-Origin","*");
+  // serve the HTML content here
+  // Use SPIFFS to store SmartBell.html
+  // or send it as a string
+  server.send(200,"text/html", htmlContent);
+});</div>
+        <div style="color:#475569;font-size:11px;margin-top:8px;line-height:1.6;">With this setup: everyone just opens the URL in Chrome → connects instantly (no HTTPS block) → adds to home screen. No file sharing needed! Ask for help to set this up.</div>
+      </div>
+
+    </div>
+
+  </div><!-- /body -->
+
+  <!-- Bottom Nav -->
+  <nav id="nav">
+    <button class="nav-btn active" onclick="switchTab('home',this)"><span class="nav-icon">🏠</span><span class="nav-label">Home</span><div class="nav-bar"></div></button>
+    <button class="nav-btn" onclick="switchTab('timetable',this)"><span class="nav-icon">📋</span><span class="nav-label">Timetable</span></button>
+    <button class="nav-btn" onclick="switchTab('calendar',this)"><span class="nav-icon">📅</span><span class="nav-label">Calendar</span></button>
+    <button class="nav-btn" onclick="switchTab('exam',this)"><span class="nav-icon">📝</span><span class="nav-label">Exam</span></button>
+    <button class="nav-btn" onclick="switchTab('manual',this)"><span class="nav-icon">🔔</span><span class="nav-label">Ring</span></button>
+    <button class="nav-btn" onclick="switchTab('install',this)"><span class="nav-icon">📲</span><span class="nav-label">Install</span></button>
+  </nav>
+
+</div>
+
+<script>
+/* ════════════════════════════ STATE ════════════════════════════ */
+let espIP = "192.168.0.11";
+let espState = "idle"; // idle | connecting | connected | disconnected
+let pingInterval = null;
+let consecutiveFails = 0;
+const MAX_FAILS = 2; // mark disconnected after 2 consecutive failed pings
+let isRinging = false;
+let audioCtx = null;
+let deferredInstall = null;
+
+let timetable = [
+  {id:1,name:"Period 1",    start:"09:00",end:"09:50",startBell:"long", endBell:"short",days:[1,2,3,4,5,6]},
+  {id:2,name:"Period 2",    start:"09:50",end:"10:40",startBell:"none", endBell:"short",days:[1,2,3,4,5,6]},
+  {id:3,name:"Lunch Break", start:"10:40",end:"11:00",startBell:"long", endBell:"long", days:[1,2,3,4,5,6]},
+  {id:4,name:"Period 3",    start:"11:00",end:"11:50",startBell:"none", endBell:"short",days:[1,2,3,4,5,6]},
+  {id:5,name:"Period 4",    start:"11:50",end:"12:40",startBell:"none", endBell:"long", days:[1,2,3,4,5,6]},
+];
+let holidays=[], examDays=[], examSchedule={}, ringLog=[];
+let formEditId=null, formDays=[1,2,3,4,5,6];
+let calViewYear, calViewMonth, calMode="holiday";
+
+const DAYS_SHORT=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const DAYS_FULL=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const pad=n=>String(n).padStart(2,"0");
+const dateKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayKey=()=>dateKey(new Date());
+const isHoliday=()=>holidays.includes(todayKey());
+const isExamDay=()=>examDays.includes(todayKey());
+
+/* ════════════════════════════ STORAGE ════════════════════════════ */
+function saveData(){try{localStorage.setItem("sb_v3",JSON.stringify({timetable,holidays,examDays,examSchedule,espIP,ringLog:ringLog.slice(0,50)}));}catch(e){}}
+function loadData(){
+  try{
+    const d=JSON.parse(localStorage.getItem("sb_v3")||"null");
+    if(!d)return;
+    if(d.timetable?.length)timetable=d.timetable;
+    if(d.holidays)holidays=d.holidays;
+    if(d.examDays)examDays=d.examDays;
+    if(d.examSchedule)examSchedule=d.examSchedule;
+    if(d.espIP){espIP=d.espIP;document.getElementById("ip-input").value=espIP;updateIPDisplay();}
+    if(d.ringLog)ringLog=d.ringLog;
+  }catch(e){}
+}
+
+/* ════════════════════════════ ESP32 CONNECTION ════════════════════════════ */
+
+/* Single ping attempt — returns true if reachable */
+async function pingESP(){
+  try{
+    await fetch(`http://${espIP}/`,{signal:AbortSignal.timeout(3000)});
+    return true;
+  }catch(e){
+    /* "Failed to fetch" or timeout both mean unreachable */
+    return false;
+  }
+}
+
+/* Connect — initial handshake */
+async function connectESP(){
+  setConnUI("connecting");
+  const ok = await pingESP();
+  if(ok){
+    espState="connected";
+    consecutiveFails=0;
+    setConnUI("connected");
+    startPingLoop();
+    showToast("✅ ESP32 Connected!","ok");
+    saveData();
+  } else {
+    espState="idle";
+    setConnUI("failed");
+    showESPMsg(
+      `Cannot reach <b>http://${espIP}/</b><br/>` +
+      `• Make sure ESP32 is powered on<br/>` +
+      `• Phone must be on <b>D-Link_DIR-600M</b> WiFi<br/>` +
+      `• This file must be opened <b>locally</b> (not from Claude.ai)<br/>` +
+      `• Open <a href="http://${espIP}/" style="color:#93c5fd">http://${espIP}/</a> in browser to test`,
+      "err"
+    );
+  }
+  renderSyncUI();
+}
+
+/* Disconnect manually */
+function disconnectESP(){
+  espState="idle";
+  stopPingLoop();
+  consecutiveFails=0;
+  setConnUI("idle");
+  hideESPMsg();
+  showToast("Disconnected from ESP32","info");
+  renderSyncUI();
+  renderHeaderChips();
+}
+
+/* Start background ping every 5 seconds */
+function startPingLoop(){
+  stopPingLoop();
+  pingInterval = setInterval(async()=>{
+    if(espState!=="connected") return;
+    const ok = await pingESP();
+    if(ok){
+      consecutiveFails=0;
+      /* update ping badge with current time */
+      const badge=document.getElementById("conn-ping-badge");
+      const now=new Date();
+      badge.textContent=`✓ ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      badge.style.display="block";
+    } else {
+      consecutiveFails++;
+      if(consecutiveFails>=MAX_FAILS){
+        /* ESP32 went offline */
+        espState="disconnected";
+        stopPingLoop();
+        setConnUI("disconnected");
+        showESPMsg("⚠️ ESP32 connection lost. Check if ESP32 is still powered and on WiFi.","err");
+        showToast("⚠️ ESP32 disconnected!","err");
+        renderSyncUI();
+        renderHeaderChips();
+      }
+    }
+  },5000);
+}
+
+function stopPingLoop(){
+  if(pingInterval){clearInterval(pingInterval);pingInterval=null;}
+}
+
+/* Set the visual state of the connection card */
+function setConnUI(state){
+  espState = (state==="failed") ? "idle" : state;
+  const dot=document.getElementById("conn-dot");
+  const txt=document.getElementById("conn-status-text");
+  const sub=document.getElementById("conn-status-sub");
+  const ind=document.getElementById("conn-indicator");
+  const cbtn=document.getElementById("esp-connect-btn");
+  const dbtn=document.getElementById("esp-disconnect-btn");
+  const badge=document.getElementById("conn-ping-badge");
+
+  dot.className="conn-dot "+({idle:"idle",connecting:"connecting",connected:"connected",disconnected:"disconnected",failed:"idle"}[state]||"idle");
+
+  const map={
+    idle:       {txt:"Not Connected",         sub:"Tap Connect to link with ESP32",         bc:"#334155",bg:"#1e293b",tc:"#64748b"},
+    connecting: {txt:"Connecting…",           sub:"Sending request to ESP32…",              bc:"#92400e",bg:"#1c1007",tc:"#f59e0b"},
+    connected:  {txt:"Connected ✅",           sub:"ESP32 online — pinging every 5 seconds", bc:"#166534",bg:"#052e16",tc:"#22c55e"},
+    disconnected:{txt:"Connection Lost ❌",    sub:"ESP32 stopped responding",               bc:"#7f1d1d",bg:"#1c0a0a",tc:"#ef4444"},
+    failed:     {txt:"Connection Failed ❌",   sub:"Could not reach ESP32",                  bc:"#7f1d1d",bg:"#1c0a0a",tc:"#ef4444"},
+  };
+  const m=map[state]||map.idle;
+  txt.textContent=m.txt; txt.style.color=m.tc;
+  sub.textContent=m.sub;
+  ind.style.borderColor=m.bc; ind.style.background=m.bg;
+
+  if(state==="connected"){
+    cbtn.style.display="none"; dbtn.style.display="block";
+  } else {
+    cbtn.style.display="block"; dbtn.style.display="none";
+    cbtn.textContent="🔌 Connect to ESP32"; cbtn.disabled=false;
+    badge.style.display="none";
+  }
+  if(state==="connecting"){cbtn.textContent="⏳ Connecting…";cbtn.disabled=true;}
+  renderHeaderChips();
+}
+
+function showESPMsg(html,kind){
+  const el=document.getElementById("esp-msg");
+  el.innerHTML=html;
+  el.style.display="block";
+  el.style.background=kind==="err"?"#450a0a":"#052e16";
+  el.style.borderColor=kind==="err"?"#7f1d1d":"#166534";
+  el.style.color=kind==="err"?"#fca5a5":"#86efac";
+}
+function hideESPMsg(){document.getElementById("esp-msg").style.display="none";}
+
+function renderSyncUI(){
+  const connected=espState==="connected";
+  document.getElementById("sync-btn").disabled=!connected;
+  document.getElementById("sync-hint").style.display=connected?"none":"block";
+  document.getElementById("holiday-sync-warn").style.display=isHoliday()&&connected?"block":"none";
+  document.getElementById("exam-sync-info").style.display=isExamDay()&&connected?"block":"none";
+}
+
+function editIP(){document.getElementById("ip-edit-row").style.display="block";}
+function saveIP(){
+  espIP=document.getElementById("ip-input").value.trim();
+  disconnectESP();updateIPDisplay();
+  document.getElementById("ip-edit-row").style.display="none";
+  saveData();
+}
+function cancelEditIP(){document.getElementById("ip-edit-row").style.display="none";}
+function updateIPDisplay(){document.getElementById("esp-ip-display").textContent=`http://${espIP}/`;}
+
+/* ════════════════════════════ SYNC ════════════════════════════ */
+function buildPayload(){
+  const now=new Date(),dk=todayKey(),dayIdx=now.getDay();
+  const week=Array.from({length:7},()=>[]);
+  timetable.forEach(p=>{
+    p.days.forEach(d=>{
+      if(p.startBell!=="none")week[d].push({hour:+p.start.split(":")[0],minute:+p.start.split(":")[1],type:p.startBell});
+      if(p.endBell!=="none")  week[d].push({hour:+p.end.split(":")[0],  minute:+p.end.split(":")[1],  type:p.endBell});
+    });
+  });
+  if(isExamDay()&&examSchedule[dk]){
+    week[dayIdx]=[];
+    (examSchedule[dk]||[]).forEach(s=>{
+      if(s.startBell!=="none")week[dayIdx].push({hour:+s.start.split(":")[0],minute:+s.start.split(":")[1],type:s.startBell});
+      if(s.endBell!=="none")  week[dayIdx].push({hour:+s.end.split(":")[0],  minute:+s.end.split(":")[1],  type:s.endBell});
+    });
+  }
+  week.forEach(d=>d.sort((a,b)=>a.hour*60+a.minute-(b.hour*60+b.minute)));
+  return{holiday:isHoliday(),week};
+}
+
+async function syncSchedule(){
+  if(espState!=="connected"){showToast("Connect to ESP32 first!","err");return;}
+  const btn=document.getElementById("sync-btn");
+  btn.textContent="⏳ Syncing…"; btn.disabled=true;
+  try{
+    await fetch(`http://${espIP}/setSchedule`,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(buildPayload()),
+      signal:AbortSignal.timeout(6000),
+    });
+    const ts=new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"});
+    const lbl=document.getElementById("last-sync-label");
+    lbl.textContent=`Last synced: ${ts}`;lbl.style.display="block";
+    showToast(`✅ Schedule synced at ${ts}`,"ok");
+  }catch(e){
+    showToast("Sync failed — check ESP32","err");
+  }
+  btn.textContent="📡 Sync Schedule to ESP32"; btn.disabled=espState!=="connected";
+}
+
+/* ════════════════════════════ AUDIO ════════════════════════════ */
+function ensureAudio(){
+  if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==="suspended")audioCtx.resume();
+  return audioCtx;
+}
+function playBell(type){
+  const ctx=ensureAudio();
+  const count=type==="short"?3:7;
+  for(let i=0;i<count;i++){
+    const osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.connect(gain);gain.connect(ctx.destination);
+    osc.type="sine";osc.frequency.value=i%2===0?880:1100;
+    const t=ctx.currentTime+i*0.38;
+    gain.gain.setValueAtTime(0,t);
+    gain.gain.linearRampToValueAtTime(0.45,t+0.04);
+    gain.gain.exponentialRampToValueAtTime(0.001,t+0.32);
+    osc.start(t);osc.stop(t+0.34);
+  }
+}
+
+/* ════════════════════════════ RING BELL ════════════════════════════ */
+async function ringBell(type,source="manual"){
+  if(isRinging)return;
+  isRinging=true;
+  playBell(type);
+  const color=type==="short"?"#3b82f6":"#f59e0b";
+  const overlay=document.getElementById("ring-overlay");
+  const box=document.getElementById("ring-box");
+  box.style.border=`3px solid ${color}`;
+  box.style.boxShadow=`0 0 100px ${color}55`;
+  document.getElementById("ring-label").textContent=type==="short"?"SHORT BELL — 15s":"LONG BELL — 35s";
+  document.getElementById("ring-label").style.color=color;
+  document.getElementById("ring-source").textContent=source;
+  overlay.style.display="flex";
+  const bb=document.getElementById("big-bell");
+  if(bb)bb.classList.add("ringing");
+  const ms=document.getElementById("manual-status");
+  if(ms){ms.textContent=`RINGING — ${type.toUpperCase()} BELL`;ms.style.color="#f59e0b";}
+  const entry={id:Date.now(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",second:"2-digit"}),type,source};
+  ringLog.unshift(entry);if(ringLog.length>50)ringLog.pop();
+  saveData();renderRingLog();
+  showToast(`🔔 ${type==="short"?"Short 15s":"Long 35s"} — ${source}`,"bell");
+  if(espState==="connected"){
+    try{await fetch(`http://${espIP}/bell?type=${type}`,{signal:AbortSignal.timeout(4000)});}
+    catch(e){}
+  }
+  const dur=type==="short"?2000:3500;
+  setTimeout(()=>{
+    isRinging=false;
+    overlay.style.display="none";
+    if(bb)bb.classList.remove("ringing");
+    if(ms){ms.textContent="TAP TO RING";ms.style.color="#475569";}
+  },dur);
+}
+
+/* ════════════════════════════ CLOCK / HEADER ════════════════════════════ */
+function tick(){
+  const now=new Date();
+  document.getElementById("clock").textContent=`${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  document.getElementById("clock-date").textContent=`${DAYS_SHORT[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]}`;
+  renderHeaderChips();renderNextBell();renderTodaySchedule();renderSyncUI();
+}
+function renderHeaderChips(){
+  const hol=isHoliday(),exam=isExamDay(),conn=espState==="connected";
+  document.getElementById("header-chips").innerHTML=
+    `${hol?'<span class="chip" style="background:#450a0a;color:#fca5a5;">HOLIDAY</span>':''}
+     ${exam?'<span class="chip" style="background:#2e1065;color:#c4b5fd;">EXAM DAY</span>':''}
+     ${!hol&&!exam?'<span class="chip" style="background:#052e16;color:#4ade80;">CLASS DAY</span>':''}
+     <span class="chip" style="background:${conn?"#0c2a1a":"#1c1917"};color:${conn?"#22c55e":"#ef4444"};">
+       ESP32 ${conn?"●":"○"}
+     </span>`;
+}
+
+/* ════════════════════════════ HOME RENDERS ════════════════════════════ */
+function renderNextBell(){
+  const el=document.getElementById("next-bell-content");
+  if(isHoliday()){el.innerHTML='<div style="color:#fca5a5;text-align:center;padding:10px;">🎉 Holiday — bells silenced</div>';return;}
+  const now=new Date(),nowMin=now.getHours()*60+now.getMinutes();
+  const dk=todayKey(),dayIdx=now.getDay();
+  const sched=isExamDay()?(examSchedule[dk]||[]):timetable.filter(p=>p.days.includes(dayIdx));
+  let best=null;
+  sched.forEach(p=>{
+    [["start",p.start,p.startBell],["end",p.end,p.endBell]].forEach(([k,t,bell])=>{
+      if(!t||bell==="none")return;
+      const[h,m]=t.split(":").map(Number),min=h*60+m;
+      if(min>nowMin&&(!best||min<best.min))best={time:t,bell,name:p.name,k,min};
+    });
+  });
+  if(!best){el.innerHTML='<div style="color:#475569;font-size:12px;text-align:center;padding:10px;">No more bells today</div>';return;}
+  el.innerHTML=`<div style="display:flex;flex-direction:column;gap:4px;">
+    <div style="color:#64748b;font-size:11px;">UPCOMING</div>
+    <div style="color:#facc15;font-family:monospace;font-size:30px;font-weight:700;letter-spacing:3px;">${best.time}</div>
+    <div style="color:#94a3b8;font-size:12px;">${best.name} · ${best.k==="start"?"Start":"End"} · <span class="btag ${best.bell}">${best.bell==="short"?"15s":"35s"}</span></div>
+  </div>`;
+}
+function renderTodaySchedule(){
+  const dk=todayKey(),dayIdx=new Date().getDay();
+  const sched=isExamDay()?(examSchedule[dk]||[]):timetable.filter(p=>p.days.includes(dayIdx));
+  const el=document.getElementById("today-schedule");
+  document.getElementById("today-title").textContent=`Today — ${DAYS_FULL[dayIdx]}${isExamDay()?" (EXAM)":""}`;
+  if(!sched.length){el.innerHTML='<div style="color:#475569;font-size:12px;text-align:center;padding:12px;">No schedule for today</div>';return;}
+  el.innerHTML=sched.map(p=>`<div class="sched-row">
+    <div style="width:3px;background:#7c3aed;border-radius:2px;align-self:stretch;flex-shrink:0;"></div>
+    <div style="flex:1;"><div style="color:#e2e8f0;font-weight:700;font-size:13px;">${p.name}</div>
+    <div style="color:#64748b;font-family:monospace;font-size:11px;">${p.start} – ${p.end}</div></div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+      ${p.startBell!=="none"?`<span class="btag ${p.startBell}">▶ ${p.startBell}</span>`:""}
+      ${p.endBell!=="none"?`<span class="btag ${p.endBell}">■ ${p.endBell}</span>`:""}
+    </div></div>`).join("");
+}
+function renderRingLog(){
+  const el=document.getElementById("ring-log-list");
+  document.getElementById("log-title").textContent=`Ring Log (${ringLog.length})`;
+  if(!ringLog.length){el.innerHTML='<div style="color:#475569;font-size:12px;text-align:center;padding:10px;">No bells yet</div>';return;}
+  el.innerHTML=ringLog.slice(0,8).map(r=>`<div class="log-row">
+    <span>🔔</span>
+    <span style="font-family:monospace;font-size:12px;color:#94a3b8;min-width:75px;">${r.time}</span>
+    <span class="btag ${r.type}">${r.type==="short"?"15s":"35s"}</span>
+    <span style="font-size:11px;color:#475569;flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.source}</span>
+  </div>`).join("");
+}
+
+/* ════════════════════════════ TIMETABLE ════════════════════════════ */
+function renderTimetable(){
+  const el=document.getElementById("timetable-list");
+  if(!timetable.length){el.innerHTML='<div class="empty"><div style="font-size:32px;margin-bottom:8px;">📋</div>No periods yet. Tap + Add Period.</div>';return;}
+  el.innerHTML=timetable.map((p,i)=>`<div class="tt-card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+      <div style="flex:1;">
+        <div style="color:#facc15;font-size:10px;font-weight:700;letter-spacing:1.5px;">PERIOD ${i+1}</div>
+        <div style="color:#f1f5f9;font-size:15px;font-weight:700;">${p.name}</div>
+        <div style="color:#64748b;font-family:monospace;font-size:12px;">${p.start} → ${p.end}</div>
+      </div>
+      <div style="display:flex;gap:4px;">
+        <button class="btn-icon" onclick="movePeriod(${p.id},-1)" ${i===0?"disabled":""}>↑</button>
+        <button class="btn-icon" onclick="movePeriod(${p.id},1)" ${i===timetable.length-1?"disabled":""}>↓</button>
+        <button class="btn-icon" onclick="editPeriod(${p.id})">✏️</button>
+        <button class="btn-icon danger" onclick="delPeriod(${p.id})">🗑</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:5px;margin-top:8px;flex-wrap:wrap;">
+      ${p.startBell!=="none"?`<span class="btag ${p.startBell}">▶ Start:${p.startBell}</span>`:'<span style="color:#334155;font-size:10px;">▶ No start bell</span>'}
+      ${p.endBell!=="none"?`<span class="btag ${p.endBell}">■ End:${p.endBell}</span>`:'<span style="color:#334155;font-size:10px;margin-left:4px;">■ No end bell</span>'}
+    </div>
+    <div style="display:flex;gap:3px;margin-top:7px;flex-wrap:wrap;">
+      ${DAYS_SHORT.map((d,di)=>`<span class="day-dot ${p.days.includes(di)?"on":""}">${d}</span>`).join("")}
+    </div>
+  </div>`).join("")+`<div style="color:#475569;font-size:11px;text-align:center;padding:4px 0;">${timetable.length} period${timetable.length!==1?"s":""} — sync to ESP32 after changes</div>`;
+}
+function toggleAddForm(){
+  const c=document.getElementById("period-form-card");
+  c.style.display=c.style.display==="none"?"flex":"none";
+  if(c.style.display==="flex"){resetForm();renderDayChips();}
+}
+function cancelPeriodForm(){document.getElementById("period-form-card").style.display="none";resetForm();}
+function resetForm(){
+  formEditId=null;formDays=[1,2,3,4,5,6];
+  ["f-name","f-start","f-end"].forEach((id,i)=>document.getElementById(id).value=["","09:00","09:50"][i]);
+  document.getElementById("f-start-bell").value="long";
+  document.getElementById("f-end-bell").value="short";
+  document.getElementById("form-title").textContent="New Period";
+  document.getElementById("submit-period-btn").textContent="➕ Add Period";
+  renderDayChips();
+}
+function renderDayChips(){
+  document.getElementById("day-chips-form").innerHTML=DAYS_SHORT.map((d,i)=>
+    `<button type="button" class="day-chip ${formDays.includes(i)?"on":""}" onclick="toggleFormDay(${i})">${d}</button>`).join("");
+}
+function toggleFormDay(i){formDays=formDays.includes(i)?formDays.filter(x=>x!==i):[...formDays,i];renderDayChips();}
+function submitPeriod(){
+  const name=document.getElementById("f-name").value.trim();
+  const start=document.getElementById("f-start").value;
+  const end=document.getElementById("f-end").value;
+  const sb=document.getElementById("f-start-bell").value;
+  const eb=document.getElementById("f-end-bell").value;
+  if(!name){showToast("Period name required","err");return;}
+  if(start>=end){showToast("Start must be before End","err");return;}
+  if(formEditId){
+    timetable=timetable.map(p=>p.id===formEditId?{...p,name,start,end,startBell:sb,endBell:eb,days:[...formDays]}:p);
+    showToast("✅ Updated — sync to ESP32","ok");
+  }else{
+    timetable.push({id:Date.now(),name,start,end,startBell:sb,endBell:eb,days:[...formDays]});
+    showToast("✅ Added — sync to ESP32","ok");
+  }
+  saveData();renderTimetable();cancelPeriodForm();
+}
+function editPeriod(id){
+  const p=timetable.find(x=>x.id===id);if(!p)return;
+  formEditId=id;formDays=[...p.days];
+  document.getElementById("f-name").value=p.name;
+  document.getElementById("f-start").value=p.start;
+  document.getElementById("f-end").value=p.end;
+  document.getElementById("f-start-bell").value=p.startBell;
+  document.getElementById("f-end-bell").value=p.endBell;
+  document.getElementById("form-title").textContent="Edit Period";
+  document.getElementById("submit-period-btn").textContent="💾 Update Period";
+  document.getElementById("period-form-card").style.display="flex";
+  renderDayChips();
+  document.getElementById("period-form-card").scrollIntoView({behavior:"smooth"});
+}
+function delPeriod(id){timetable=timetable.filter(p=>p.id!==id);saveData();renderTimetable();showToast("Deleted — sync to ESP32","info");}
+function movePeriod(id,dir){
+  const i=timetable.findIndex(p=>p.id===id);if(i<0)return;
+  const ni=i+dir;if(ni<0||ni>=timetable.length)return;
+  [timetable[i],timetable[ni]]=[timetable[ni],timetable[i]];
+  saveData();renderTimetable();
+}
+
+/* ════════════════════════════ CALENDAR ════════════════════════════ */
+function initCalendar(){const n=new Date();calViewYear=n.getFullYear();calViewMonth=n.getMonth();}
+function setCalMode(m){
+  calMode=m;
+  document.getElementById("mode-hol").className="mode-btn"+(m==="holiday"?" hol-on":"");
+  document.getElementById("mode-exam").className="mode-btn"+(m==="exam"?" exam-on":"");
+  document.getElementById("cal-card").style.borderColor=m==="holiday"?"#ef4444":"#a855f7";
+  renderCalendar();
+}
+function calPrev(){calViewMonth--;if(calViewMonth<0){calViewMonth=11;calViewYear--;}renderCalendar();}
+function calNext(){calViewMonth++;if(calViewMonth>11){calViewMonth=0;calViewYear++;}renderCalendar();}
+function renderCalendar(){
+  document.getElementById("cal-month-label").textContent=`${MONTHS[calViewMonth]} ${calViewYear}`;
+  const first=new Date(calViewYear,calViewMonth,1).getDay();
+  const total=new Date(calViewYear,calViewMonth+1,0).getDate();
+  const tdk=dateKey(new Date());
+  const heads=["S","M","T","W","T","F","S"].map(d=>`<div class="cal-head">${d}</div>`).join("");
+  const blanks=Array.from({length:first},()=>"<div></div>").join("");
+  const cells=Array.from({length:total},(_,i)=>{
+    const day=i+1,dk=dateKey(new Date(calViewYear,calViewMonth,day));
+    const isH=holidays.includes(dk),isE=examDays.includes(dk),isT=dk===tdk;
+    let cls="cal-day"+(isH?" holiday":isE?" exam":"")+(isT?" today":"");
+    return `<button class="${cls}" onclick="calToggle('${dk}')">${day}${isH?"<div style='font-size:7px'>🎉</div>":isE?"<div style='font-size:7px'>📝</div>":""}</button>`;
+  }).join("");
+  document.getElementById("cal-grid").innerHTML=heads+blanks+cells;
+  renderHolList();renderExamList();
+}
+function calToggle(dk){
+  if(calMode==="holiday"){
+    if(holidays.includes(dk))holidays=holidays.filter(x=>x!==dk);else holidays.push(dk);
+    showToast(holidays.includes(dk)?"Holiday removed":"🎉 Holiday set — sync to ESP32","info");
+  }else{
+    if(examDays.includes(dk))examDays=examDays.filter(x=>x!==dk);else examDays.push(dk);
+    showToast(examDays.includes(dk)?"Exam day removed":"📝 Exam day marked","info");
+  }
+  saveData();renderCalendar();renderExamTab();
+}
+function renderHolList(){
+  const el=document.getElementById("holiday-list");
+  document.getElementById("hol-list-title").textContent=`Holidays (${holidays.length})`;
+  el.innerHTML=!holidays.length?'<div style="color:#475569;font-size:12px;">None set.</div>':
+    '<div style="display:flex;flex-wrap:wrap;gap:6px;">'+[...holidays].sort().map(dk=>`<button class="pill" onclick="removeHol('${dk}')">🎉 ${dk} ✕</button>`).join("")+"</div>";
+}
+function renderExamList(){
+  const el=document.getElementById("exam-day-list");
+  document.getElementById("exam-list-title").textContent=`Exam Days (${examDays.length})`;
+  el.innerHTML=!examDays.length?'<div style="color:#475569;font-size:12px;">None set.</div>':
+    '<div style="display:flex;flex-wrap:wrap;gap:6px;">'+[...examDays].sort().map(dk=>`<button class="pill exam" onclick="removeExam('${dk}')">📝 ${dk} ✕</button>`).join("")+"</div>";
+}
+function removeHol(dk){holidays=holidays.filter(x=>x!==dk);saveData();renderCalendar();showToast("Holiday removed","info");}
+function removeExam(dk){examDays=examDays.filter(x=>x!==dk);saveData();renderCalendar();renderExamTab();showToast("Exam day removed","info");}
+
+/* ════════════════════════════ EXAM TAB ════════════════════════════ */
+function renderExamTab(){
+  const el=document.getElementById("exam-content");
+  if(!examDays.length){el.innerHTML='<div class="empty"><div style="font-size:32px;margin-bottom:8px;">📝</div>No exam days marked. Go to Calendar and tap dates to mark them.</div>';return;}
+  el.innerHTML=[...examDays].sort().map(dk=>{
+    const slots=examSchedule[dk]||[];
+    return `<div class="card" style="border-left:3px solid #a855f7;margin-bottom:10px;">
+      <div class="card-title" style="color:#a855f7;">📝 ${dk}</div>
+      ${slots.map(s=>`<div class="tt-card" style="margin-bottom:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div><div style="color:#c4b5fd;font-weight:700;font-size:13px;">${s.name}</div>
+          <div style="color:#64748b;font-family:monospace;font-size:12px;">${s.start} → ${s.end}</div>
+          <div style="display:flex;gap:4px;margin-top:4px;">
+            ${s.startBell!=="none"?`<span class="btag ${s.startBell}">▶ ${s.startBell}</span>`:""}
+            ${s.endBell!=="none"?`<span class="btag ${s.endBell}">■ ${s.endBell}</span>`:""}
+          </div></div>
+          <div style="display:flex;gap:4px;">
+            <button class="btn-icon" onclick="editExamSlot('${dk}',${s.id})">✏️</button>
+            <button class="btn-icon danger" onclick="delExamSlot('${dk}',${s.id})">🗑</button>
+          </div>
+        </div>
+      </div>`).join("")||'<div style="color:#475569;font-size:12px;margin-bottom:8px;">No slots added yet.</div>'}
+      <button class="btn" style="background:#4c1d95;font-size:12px;" onclick="openExamForm('${dk}')">+ Add Exam Slot</button>
+      <div id="exam-form-${dk}" style="display:none;border-top:1px solid #2d1b69;padding-top:12px;margin-top:10px;display:none;flex-direction:column;gap:8px;">
+        <div class="field"><label class="lbl">Slot Name</label><input class="inp" id="ef-name-${dk}" value="Exam Paper"/></div>
+        <div class="row">
+          <div class="field"><label class="lbl">Start</label><input type="time" class="inp" id="ef-start-${dk}" value="10:00"/></div>
+          <div class="field"><label class="lbl">End</label><input type="time" class="inp" id="ef-end-${dk}" value="13:00"/></div>
+        </div>
+        <div class="row">
+          <div class="field"><label class="lbl">Start Bell</label>
+            <select class="inp" id="ef-sb-${dk}"><option value="none">None</option><option value="short">Short(15s)</option><option value="long" selected>Long(35s)</option></select>
+          </div>
+          <div class="field"><label class="lbl">End Bell</label>
+            <select class="inp" id="ef-eb-${dk}"><option value="none">None</option><option value="short">Short(15s)</option><option value="long" selected>Long(35s)</option></select>
+          </div>
+        </div>
+        <input type="hidden" id="ef-eid-${dk}" value=""/>
+        <div class="row">
+          <button class="btn" style="background:#7c3aed;" onclick="saveExamSlot('${dk}')">➕ Add Slot</button>
+          <button class="btn" style="background:#1e293b;flex:none;width:auto;padding:0 14px;" onclick="closeExamForm('${dk}')">Cancel</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+function openExamForm(dk){
+  const f=document.getElementById(`exam-form-${dk}`);f.style.display="flex";
+  document.getElementById(`ef-name-${dk}`).value="Exam Paper";
+  document.getElementById(`ef-start-${dk}`).value="10:00";
+  document.getElementById(`ef-end-${dk}`).value="13:00";
+  document.getElementById(`ef-sb-${dk}`).value="long";
+  document.getElementById(`ef-eb-${dk}`).value="long";
+  document.getElementById(`ef-eid-${dk}`).value="";
+}
+function closeExamForm(dk){document.getElementById(`exam-form-${dk}`).style.display="none";}
+function saveExamSlot(dk){
+  const name=document.getElementById(`ef-name-${dk}`).value.trim();
+  const start=document.getElementById(`ef-start-${dk}`).value;
+  const end=document.getElementById(`ef-end-${dk}`).value;
+  const sb=document.getElementById(`ef-sb-${dk}`).value;
+  const eb=document.getElementById(`ef-eb-${dk}`).value;
+  const eid=document.getElementById(`ef-eid-${dk}`).value;
+  if(!name){showToast("Slot name required","err");return;}
+  if(!examSchedule[dk])examSchedule[dk]=[];
+  if(eid){examSchedule[dk]=examSchedule[dk].map(s=>s.id==eid?{...s,name,start,end,startBell:sb,endBell:eb}:s);showToast("✅ Updated","ok");}
+  else{examSchedule[dk].push({id:Date.now(),name,start,end,startBell:sb,endBell:eb});showToast("✅ Slot added","ok");}
+  saveData();renderExamTab();
+}
+function editExamSlot(dk,id){
+  renderExamTab();
+  setTimeout(()=>{
+    const s=(examSchedule[dk]||[]).find(x=>x.id===id);if(!s)return;
+    openExamForm(dk);
+    document.getElementById(`ef-name-${dk}`).value=s.name;
+    document.getElementById(`ef-start-${dk}`).value=s.start;
+    document.getElementById(`ef-end-${dk}`).value=s.end;
+    document.getElementById(`ef-sb-${dk}`).value=s.startBell;
+    document.getElementById(`ef-eb-${dk}`).value=s.endBell;
+    document.getElementById(`ef-eid-${dk}`).value=id;
+  },50);
+}
+function delExamSlot(dk,id){
+  examSchedule[dk]=(examSchedule[dk]||[]).filter(s=>s.id!==id);
+  saveData();renderExamTab();showToast("Slot deleted","info");
+}
+
+/* ════════════════════════════ MANUAL ════════════════════════════ */
+function openBellModal(){if(!isRinging)document.getElementById("bell-modal").style.display="flex";}
+async function manualRing(type){await ringBell(type,"manual");}
+
+/* ════════════════════════════ NAV ════════════════════════════ */
+function switchTab(id,btn){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  document.getElementById("tab-"+id).classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach(b=>{b.classList.remove("active");const bar=b.querySelector(".nav-bar");if(bar)bar.remove();});
+  btn.classList.add("active");
+  const bar=document.createElement("div");bar.className="nav-bar";btn.appendChild(bar);
+}
+
+/* ════════════════════════════ TOAST ════════════════════════════ */
+let toastTimer=null;
+function showToast(msg,kind="info"){
+  const el=document.getElementById("toast");
+  el.textContent=msg;el.className=`toast ${kind}`;el.style.display="block";
+  if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.style.display="none",3500);
+}
+
+/* ════════════════════════════ PWA INSTALL ════════════════════════════ */
+window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault();
+  deferredInstall=e;
+  document.getElementById("install-banner").style.display="flex";
+  const btn=document.getElementById("install-btn");
+  const status=document.getElementById("install-status");
+  const guide=document.getElementById("install-guide");
+  btn.style.display="block";
+  status.textContent="✅ This app can be installed on your device!";
+  status.style.color="#4ade80";
+  guide.style.display="none";
+});
+window.addEventListener("appinstalled",()=>{
+  document.getElementById("install-banner").style.display="none";
+  showToast("✅ SmartBell installed successfully!","ok");
+});
+function installPWA(){
+  if(deferredInstall){deferredInstall.prompt();deferredInstall.userChoice.then(()=>{deferredInstall=null;document.getElementById("install-banner").style.display="none";});}
+  else showToast("Use browser menu → Add to Home Screen","info");
+}
+
+/* Check install state on load */
+function checkInstallState(){
+  const btn=document.getElementById("install-btn");
+  const status=document.getElementById("install-status");
+  const guide=document.getElementById("install-guide");
+  if(window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone){
+    status.textContent="✅ SmartBell is already installed as an app!";
+    status.style.color="#4ade80";
+    guide.style.display="none";
+    btn.style.display="none";
+  } else if(!deferredInstall){
+    status.textContent="Open this file in Chrome to get install option, or use the guide below ↓";
+    status.style.color="#f59e0b";
+    guide.style.display="none";
+    btn.style.display="none";
+  }
+}
+
+/* ════════════════════════════ INIT ════════════════════════════ */
+loadData();
+initCalendar();
+renderCalendar();
+renderTimetable();
+renderRingLog();
+renderExamTab();
+renderSyncUI();
+setConnUI("idle");
+checkInstallState();
+setInterval(tick,1000);
+tick();
+</script>
+
+<script>
+/* ── PWA Service Worker Registration ── */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('./service-worker.js')
+      .then(reg => console.log('✅ SW registered:', reg.scope))
+      .catch(err => console.log('SW error:', err));
+  });
+}
+</script>
+
+</body>
+</html>
